@@ -1,0 +1,1676 @@
+<!DOCTYPE html>
+<html lang="en" data-skin="ops">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Action Desk — Capstone Prototype</title>
+  <style>
+/* ── TOKENS (inlined from design/TOKENS.css) ── */
+:root {
+  --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  --fs-0: 13px; --fs-1: 14px; --fs-2: 16px; --fs-3: 20px; --fs-4: 28px;
+  --lh: 1.5;
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px;
+  --radius: 10px; --radius-sm: 6px; --border-w: 1px;
+  --ok: #1FA971; --warn: #D98E04; --danger: #D64545; --info: #3B82F6;
+}
+:root, [data-skin="ops"] {
+  --bg: #0F1420; --bg-raise: #171E2E; --bg-inset: #0B0F18; --line: #263049;
+  --ink: #E8EDF7; --ink-2: #9AA6BF; --ink-3: #5E6A85;
+  --accent: #6C8CFF; --accent-ink: #FFFFFF; --chip: #1E2740;
+  --shadow: 0 1px 2px rgba(0,0,0,.4), 0 12px 32px -12px rgba(0,0,0,.55);
+  --font-body: var(--font-ui);
+}
+[data-skin="studio"] {
+  --bg: #F6F7FB; --bg-raise: #FFFFFF; --bg-inset: #EEF0F6; --line: #E1E5EF;
+  --ink: #131A2A; --ink-2: #4C5670; --ink-3: #8B93A9;
+  --accent: #4056C9; --accent-ink: #FFFFFF; --chip: #EDF0FA;
+  --shadow: 0 1px 2px rgba(19,26,42,.06), 0 12px 28px -14px rgba(19,26,42,.18);
+  --font-body: var(--font-ui);
+}
+[data-skin="term"] {
+  --bg: #0C0F0C; --bg-raise: #121712; --bg-inset: #080B08; --line: #223122;
+  --ink: #D7F5DC; --ink-2: #8FBE97; --ink-3: #567A5D;
+  --accent: #35D07F; --accent-ink: #06130A; --chip: #16301E;
+  --shadow: 0 0 0 1px rgba(53,208,127,.08), 0 12px 32px -14px rgba(0,0,0,.7);
+  --font-body: var(--font-mono);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: var(--fs-1); line-height: var(--lh); }
+.topbar { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3) var(--sp-5); background: var(--bg-raise); border-bottom: var(--border-w) solid var(--line); position: sticky; top: 0; z-index: 10; }
+.topbar .product { font-size: var(--fs-2); font-weight: 700; letter-spacing: .01em; }
+.topbar .meta { color: var(--ink-3); font-size: var(--fs-0); margin-left: auto; }
+.skin-btns { display: flex; gap: var(--sp-1); }
+.skin-btn { padding: 3px 10px; border-radius: 999px; border: var(--border-w) solid var(--line); background: transparent; color: var(--ink-2); font-size: var(--fs-0); font-weight: 600; cursor: pointer; }
+.skin-btn:hover, .skin-btn.active { border-color: var(--accent); color: var(--accent); }
+.layout { display: grid; grid-template-columns: 260px 1fr 300px; gap: var(--sp-4); padding: var(--sp-4); align-items: start; min-height: calc(100vh - 52px); }
+@media (max-width: 1100px) { .layout { grid-template-columns: 1fr; } }
+.col { display: flex; flex-direction: column; gap: var(--sp-4); }
+.panel { background: var(--bg-raise); border: var(--border-w) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+.panel-head { padding: var(--sp-3) var(--sp-4); border-bottom: var(--border-w) solid var(--line); font-size: var(--fs-0); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); display: flex; align-items: center; justify-content: space-between; }
+.panel-count { font-family: var(--font-mono); color: var(--accent); }
+.panel-body { padding: var(--sp-4); }
+.badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: var(--fs-0); font-weight: 700; letter-spacing: .04em; }
+.badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.badge.ok     { color: var(--ok);     background: color-mix(in srgb, var(--ok) 14%, transparent); }
+.badge.warn   { color: var(--warn);   background: color-mix(in srgb, var(--warn) 14%, transparent); }
+.badge.danger { color: var(--danger); background: color-mix(in srgb, var(--danger) 14%, transparent); }
+.badge.info   { color: var(--info);   background: color-mix(in srgb, var(--info) 14%, transparent); }
+.badge.neutral{ color: var(--ink-2);  background: var(--chip); }
+.btn { display: inline-flex; align-items: center; gap: var(--sp-2); padding: 7px 16px; border-radius: var(--radius-sm); border: var(--border-w) solid var(--line); background: var(--bg-raise); color: var(--ink); font-family: var(--font-body); font-size: var(--fs-1); font-weight: 700; cursor: pointer; }
+.btn:hover { border-color: var(--accent); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.sm { padding: 4px 12px; font-size: var(--fs-0); }
+.task-card { padding: var(--sp-3) var(--sp-4); border: var(--border-w) solid var(--line); border-radius: var(--radius-sm); background: var(--bg-inset); margin-bottom: var(--sp-2); }
+.task-card.flagged { border-color: var(--warn); }
+.task-card .task-name { font-weight: 700; font-size: var(--fs-2); margin-bottom: var(--sp-2); }
+.field { display: grid; grid-template-columns: 130px 1fr; gap: var(--sp-2); padding: var(--sp-1) 0; border-bottom: var(--border-w) solid var(--line); }
+.field:last-child { border-bottom: 0; }
+.field .k { font-size: var(--fs-0); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); padding-top: 2px; }
+.field .v { color: var(--ink); word-break: break-word; }
+.field .v.flagged-field { color: var(--danger); font-weight: 600; }
+.flag-reason { font-size: var(--fs-0); color: var(--warn); margin-top: var(--sp-1); font-style: italic; }
+.chip { display: inline-flex; align-items: center; gap: var(--sp-1); padding: 3px 10px; border-radius: 999px; background: var(--chip); color: var(--ink-2); border: var(--border-w) solid var(--line); font-size: var(--fs-0); font-weight: 600; }
+.empty { padding: var(--sp-5); text-align: center; color: var(--ink-3); font-size: var(--fs-0); }
+.log-pre { background: var(--bg-inset); border: var(--border-w) solid var(--line); border-radius: var(--radius-sm); padding: var(--sp-3); font-family: var(--font-mono); font-size: var(--fs-0); max-height: 380px; overflow-y: auto; white-space: pre-wrap; word-break: break-word; color: var(--ink-2); }
+.settings-form { display: flex; flex-direction: column; gap: var(--sp-3); }
+.settings-form label { font-size: var(--fs-0); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+.settings-form input[type="password"] { width: 100%; padding: 8px 12px; border-radius: var(--radius-sm); border: var(--border-w) solid var(--line); background: var(--bg-inset); color: var(--ink); font-family: var(--font-mono); font-size: var(--fs-1); }
+.settings-form input[type="password"]::placeholder { color: var(--ink-3); }
+.settings-form .key-actions { display: flex; gap: var(--sp-2); }
+.key-note { font-size: var(--fs-0); color: var(--ink-3); }
+#key-status { font-size: var(--fs-0); min-height: 18px; color: var(--ok); }
+.skipped-card { padding: var(--sp-3) var(--sp-4); border: var(--border-w) solid var(--line); border-radius: var(--radius-sm); background: var(--bg-inset); margin-bottom: var(--sp-2); }
+.skipped-card .item-text { font-size: var(--fs-1); color: var(--ink); margin-bottom: var(--sp-2); }
+.skipped-card .skip-meta { font-size: var(--fs-0); color: var(--ink-3); margin-bottom: var(--sp-2); }
+.skipped-card .skip-reason { font-size: var(--fs-0); color: var(--warn); margin-bottom: var(--sp-3); }
+.thinking { display: inline-flex; align-items: center; gap: var(--sp-2); color: var(--info); font-weight: 600; font-size: var(--fs-0); }
+.thinking::before { content: ""; width: 10px; height: 10px; border: 2px solid var(--info); border-top-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<header class="topbar">
+  <span class="product">Action Desk</span>
+  <span style="color:var(--ink-3);font-size:var(--fs-0)">Action Item Capture Agent — Capstone Prototype</span>
+  <div class="skin-btns" style="margin-left:auto;">
+    <button class="skin-btn active" data-skin="ops">Ops</button>
+    <button class="skin-btn" data-skin="studio">Studio</button>
+    <button class="skin-btn" data-skin="term">Term</button>
+  </div>
+</header>
+
+<div class="layout">
+
+  <!-- LEFT COL: Settings + Eval Cases -->
+  <div class="col">
+
+    <div class="panel" id="settings-panel">
+      <div class="panel-head">Settings</div>
+      <div class="panel-body">
+        <div class="settings-form">
+          <label for="api-key-input">Anthropic API Key</label>
+          <input type="password" id="api-key-input" placeholder="sk-ant-..." autocomplete="off" />
+          <div class="key-actions">
+            <button class="btn sm primary" id="save-key-btn">Save Key</button>
+            <button class="btn sm" id="clear-key-btn">Clear</button>
+          </div>
+          <div id="key-status"></div>
+          <p class="key-note">Stored in your browser only. Never written to a file. Sent only to Anthropic.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" id="eval-panel">
+      <div class="panel-head">
+        Eval Cases
+        <span class="panel-count" id="eval-count">5</span>
+      </div>
+      <div class="panel-body">
+        <div id="eval-scoreboard" style="display:none;margin-bottom:var(--sp-4);">
+          <div style="display:flex;gap:var(--sp-2);margin-bottom:var(--sp-3);">
+            <div style="flex:1;padding:var(--sp-3);text-align:center;background:var(--bg-inset);border:1px solid var(--line);border-radius:var(--radius-sm);">
+              <div id="score-pass" style="font-size:var(--fs-4);font-weight:800;color:var(--ok);line-height:1.1">0</div>
+              <div style="font-size:var(--fs-0);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)">Pass</div>
+            </div>
+            <div style="flex:1;padding:var(--sp-3);text-align:center;background:var(--bg-inset);border:1px solid var(--line);border-radius:var(--radius-sm);">
+              <div id="score-fail" style="font-size:var(--fs-4);font-weight:800;color:var(--danger);line-height:1.1">0</div>
+              <div style="font-size:var(--fs-0);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)">Fail</div>
+            </div>
+            <div style="flex:1;padding:var(--sp-3);text-align:center;background:var(--bg-inset);border:1px solid var(--line);border-radius:var(--radius-sm);">
+              <div id="score-pct" style="font-size:var(--fs-4);font-weight:800;color:var(--accent);line-height:1.1">—</div>
+              <div style="font-size:var(--fs-0);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)">Score</div>
+            </div>
+          </div>
+        </div>
+        <div id="eval-case-list"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- MIDDLE COL: Review Queue + Task List + Skipped -->
+  <div class="col">
+
+    <div class="panel" id="review-queue">
+      <div class="panel-head">
+        Needs Your Review
+        <span class="panel-count" id="flagged-count">0</span>
+      </div>
+      <div class="panel-body" id="flagged-tasks">
+        <div class="empty">No flagged items yet.</div>
+      </div>
+    </div>
+
+    <div class="panel" id="task-list-section">
+      <div class="panel-head">
+        All Action Items
+        <span class="panel-count" id="task-count">0</span>
+      </div>
+      <div class="panel-body" id="task-list">
+        <div class="empty">No tasks yet. Run the agent on a meeting to get started.</div>
+      </div>
+    </div>
+
+    <div class="panel" id="skipped-panel">
+      <div class="panel-head">
+        Skipped Items
+        <span class="panel-count" id="skipped-count">0</span>
+      </div>
+      <div class="panel-body" id="skipped-list">
+        <div class="empty">No skipped items.</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- RIGHT COL: Agent Console -->
+  <div class="col">
+
+    <div class="panel">
+      <div class="panel-head">
+        Agent Console
+        <button class="btn sm primary" id="run-all-btn">Run All Meetings</button>
+      </div>
+      <div class="panel-body">
+        <pre class="log-pre" id="console-output">Agent output will appear here when you run a meeting...</pre>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+
+<script>
+// ============================================================
+// SYNTHETIC DATA — Meeting Summaries
+// All data is fictional. ACME Company employees only.
+// No real FreightTrain data. No real customers or employees.
+// ============================================================
+
+const MEETING_SUMMARIES = {
+
+  meeting_01: {
+    id: "meeting_01",
+    title: "ACME Q3 Planning Call",
+    date: "August 7, 2026",
+    startTime: "10:00 AM",
+    endTime: "10:52 AM",
+    platform: "Microsoft Teams",
+    participants: [
+      { name: "Sarah Johnson", email: "sarah.johnson@acme.com" },
+      { name: "Jane Smith",    email: "jane.smith@acme.com" },
+      { name: "Derek Nguyen",  email: "derek.nguyen@acme.com" },
+      { name: "Marcus Webb",   email: "marcus.webb@acme.com" },
+      { name: "Rachel Kim",    email: "rachel.kim@acme.com" }
+    ],
+    summary: `The team reviewed Q3 product priorities and aligned on stakeholder communication timelines ahead of the August board presentation. Sarah Johnson opened by confirming the board deck is due August 19th and that all supporting materials must be finalized by August 14th to allow time for executive review. The group discussed current roadmap status, noting that the engineering capacity numbers are still pending from Marcus and will affect the final roadmap scope.
+
+Derek walked through the updated one-pager draft and flagged two sections that need revision before it can go to the board. Rachel shared early mockups for the new reporting feature and confirmed design will be ready to hand off to engineering by end of week.
+
+Jane confirmed she has the latest roadmap draft and will send the updated version to stakeholders once Derek's one-pager revisions are incorporated. Sarah emphasized that the August 14th deadline is firm given the board schedule and asked Jane to confirm receipt and delivery by then. Jane agreed and confirmed she would have it done by August 14th.
+
+The group agreed to reconvene briefly on August 13th to do a final review before distribution.`,
+    actionItems: [
+      "Jane Smith will send the updated product roadmap to all stakeholders by August 14th.",
+      "Derek Nguyen will revise the two flagged sections of the product one-pager and send the updated version to Jane by August 10th.",
+      "Marcus Webb will pull together Q3 engineering capacity numbers and share them with the group by end of this week.",
+      "Rachel Kim will hand off the reporting feature mockups to Marcus Webb's engineering team by Friday August 8th.",
+      "Sarah Johnson will send the August 13th review meeting invite to all participants."
+    ]
+  },
+
+  meeting_02: {
+    id: "meeting_02",
+    title: "ACME Weekly Product Sync",
+    date: "August 5, 2026",
+    startTime: "2:00 PM",
+    endTime: "2:31 PM",
+    platform: "Microsoft Teams",
+    participants: [
+      { name: "Jane Smith",    email: "jane.smith@acme.com" },
+      { name: "Marcus Webb",   email: "marcus.webb@acme.com" },
+      { name: "Sofia Reyes",   email: "sofia.reyes@acme.com" },
+      { name: "Rachel Kim",    email: "rachel.kim@acme.com" },
+      { name: "Priya Kapoor",  email: "priya.kapoor@acme.com" }
+    ],
+    summary: `The weekly product sync covered sprint 14 progress, upcoming design handoffs, and backlog prioritization for Q3. Marcus opened with a sprint status update, confirming that five of eight stories are complete and the remaining three are on track for Friday. No blockers were flagged by engineering.
+
+Rachel shared that the design review for the new reporting feature is complete and mockups are ready for handoff. The group agreed that non-critical backlog items would be deferred to sprint 15 to protect the current sprint scope.
+
+The team briefly discussed three vendor proposals that came in last week for a new analytics tool. Derek had flagged these for review earlier in the month but had not had bandwidth to look at them. Jane offered to take a look and report back to the group. Derek said there was no urgency on this — the current analytics tool is working fine and the evaluation is exploratory. Jane confirmed she would get to it whenever she had time.
+
+Priya flagged that the release notes draft is overdue and volunteered to take a first pass. The group agreed the draft is low priority given the sprint schedule and asked Priya to complete it whenever works for her schedule.
+
+The meeting closed with no new urgent items. Next sync is scheduled for August 12th.`,
+    actionItems: [
+      "Jane Smith will review the three vendor proposals for the new analytics tool and report findings back to the group whenever she gets a chance.",
+      "Marcus Webb will confirm the sprint 14 completion status by end of day Friday and send a brief summary to the team.",
+      "Rachel Kim will send the reporting feature mockups to Marcus Webb's engineering team by end of week.",
+      "Priya Kapoor will complete a first draft of the release notes whenever she has bandwidth — no urgency on this one.",
+      "Sofia Reyes will update the staging environment with the latest build before the August 12th sync."
+    ]
+  },
+
+  meeting_03: {
+    id: "meeting_03",
+    title: "ACME Weekly Product Sync",
+    date: "August 12, 2026",
+    startTime: "2:00 PM",
+    endTime: "2:28 PM",
+    platform: "Microsoft Teams",
+    participants: [
+      { name: "Jane Smith",    email: "jane.smith@acme.com" },
+      { name: "Marcus Webb",   email: "marcus.webb@acme.com" },
+      { name: "Sofia Reyes",   email: "sofia.reyes@acme.com" },
+      { name: "Rachel Kim",    email: "rachel.kim@acme.com" },
+      { name: "Priya Kapoor",  email: "priya.kapoor@acme.com" }
+    ],
+    summary: `The second weekly product sync covered sprint 14 final status, design review completion, and a follow-up on the roadmap distribution that was discussed in last week's Q3 planning call.
+
+Marcus confirmed that sprint 14 is complete and all eight stories have been closed. Sofia confirmed the staging environment was updated as planned and is ready for QA review. Rachel completed the design review for feature 4 and confirmed the file has been handed off to engineering.
+
+Sarah Johnson joined briefly at the start of the meeting to check on the roadmap status. She noted that she is still waiting on Jane for the updated roadmap and reminded the group that the August 14th deadline is approaching. Jane confirmed she is working on it and will send it out before the deadline.
+
+Priya shared a first draft of the release notes and the group gave brief feedback. No major revisions were requested.
+
+The group agreed sprint 15 scope will be finalized in a separate planning session later this week. No new urgent action items were added for Jane beyond the roadmap follow-up.`,
+    actionItems: [
+      "Jane Smith will send the updated product roadmap to stakeholders — Sarah Johnson noted she is still waiting on this before the August 14th deadline.",
+      "Marcus Webb will schedule the sprint 15 planning session for later this week and send invites to the team.",
+      "Rachel Kim will address minor feedback on the feature 4 design and close the review by end of week.",
+      "Priya Kapoor will incorporate the group's feedback on the release notes draft and send a revised version by August 14th.",
+      "Sofia Reyes will begin QA review of the staging environment and flag any issues to Marcus by Thursday."
+    ]
+  },
+
+  meeting_04: {
+    id: "meeting_04",
+    title: "ACME Sales and Product Alignment Call",
+    date: "August 8, 2026",
+    startTime: "11:00 AM",
+    endTime: "11:48 AM",
+    platform: "Microsoft Teams",
+    participants: [
+      { name: "Sarah Johnson",  email: "sarah.johnson@acme.com" },
+      { name: "Tom Whitfield",  email: "tom.whitfield@acme.com" },
+      { name: "Jane Smith",     email: "jane.smith@acme.com" },
+      { name: "Mark Rivera",    email: "mark.rivera@acme.com" },
+      { name: "Amanda Torres",  email: "amanda.torres@acme.com" }
+    ],
+    summary: `The sales and product alignment call covered enterprise tier positioning, Q3 pipeline updates, customer feedback trends, and internal communication gaps between sales and product. Sarah opened the call by noting that three enterprise prospects have asked for a detailed feature comparison against the competition and the team does not currently have a consolidated document to share.
+
+Jane agreed to put together a feature comparison document for the enterprise tier. Sarah asked if Jane could get that to her sometime next week, as the sales team has a prospect call the following week where it would be useful. No specific date was mentioned beyond the general reference to next week.
+
+Tom provided a pipeline update and flagged that the Vertex client contract is coming up for renewal at the end of the month. Tom committed to following up with the Vertex account team before end of month to confirm renewal intent.
+
+Amanda shared a summary of Q2 customer satisfaction themes and noted that support ticket volume has increased for two specific workflows. She agreed to pull the full CSAT data set for the next leadership report.
+
+Mark flagged that the pipeline forecast in the CRM is out of date and needs to be current before the Friday leadership review. He committed to updating it before Friday.
+
+Toward the end of the call, the group discussed whether someone should send a recap of the meeting to the leadership team. Both Sarah and Mark were speaking at the same time when this came up and it was not clearly assigned to one person.`,
+    actionItems: [
+      "Jane Smith will prepare a feature comparison document for the enterprise tier and get it to Sarah Johnson sometime next week.",
+      "Tom Whitfield will follow up with the Vertex client on the contract renewal before end of this month.",
+      "Amanda Torres will pull the Q2 customer satisfaction data and prepare a summary for the next leadership report.",
+      "Mark Rivera will update the pipeline forecast in the CRM before Friday's leadership review.",
+      "Someone will send a meeting recap to the leadership team — this was discussed but not clearly assigned during the call."
+    ]
+  },
+
+  meeting_05: {
+    id: "meeting_05",
+    title: "ACME Operations Review",
+    date: "August 6, 2026",
+    startTime: "9:00 AM",
+    endTime: "9:44 AM",
+    platform: "Microsoft Teams",
+    participants: [
+      { name: "Mark Rivera",   email: "mark.rivera@acme.com" },
+      { name: "Diane Foster",  email: "diane.foster@acme.com" },
+      { name: "Ben Okafor",    email: "ben.okafor@acme.com" },
+      { name: "Liam Chen",     email: "liam.chen@acme.com" }
+    ],
+    // Jane Smith is NOT in the participant list for this meeting
+    summary: `The monthly operations review covered onboarding documentation updates, a client portal bug, quarterly scheduling, and an open vendor item. Jane Smith was not in attendance at this meeting.
+
+Mark opened by reviewing the status of the new client onboarding process. Ben flagged that the onboarding documentation is outdated and does not reflect several workflow changes made in Q2. A new client is going live next week and Ben agreed to refresh the documentation before then.
+
+Liam reported a data export bug in the client portal that has been affecting several accounts. The bug prevents users from exporting reports in CSV format. Mark noted this is urgent and needs to be resolved before the next client-facing demo. Liam confirmed he will prioritize the fix this week.
+
+Diane walked through the quarterly review schedule and noted that the Q3 operations review has not yet been added to the calendar. She agreed to get the quarterly review scheduled and send calendar invites to the team.
+
+Toward the end of the meeting the group briefly discussed a pending vendor conversation about contract terms. The item was raised generally without being directed to any specific person. No one confirmed they would own the follow-up.`,
+    actionItems: [
+      "Ben Okafor will refresh the client onboarding documentation before the new client goes live next week.",
+      "Liam Chen will investigate and resolve the data export bug in the client portal this week — it's urgent and needs to be fixed before the next client demo.",
+      "Diane Foster will add the Q3 operations review to the calendar and send invites to the team.",
+      "Someone needs to follow up with the vendor on the contract terms — this was not assigned to anyone during the call."
+    ]
+  }
+
+};
+
+
+// ============================================================
+// SYNTHETIC DATA — ACME Team Roster
+// Used by agent to confirm task assignees from meeting attendees
+// ============================================================
+
+const ACME_ROSTER = [
+  { name: "Jane Smith",     title: "Senior Product Manager",     email: "jane.smith@acme.com",     dept: "Product" },
+  { name: "Sarah Johnson",  title: "VP of Product",              email: "sarah.johnson@acme.com",  dept: "Product" },
+  { name: "Derek Nguyen",   title: "Product Manager",            email: "derek.nguyen@acme.com",   dept: "Product" },
+  { name: "Priya Kapoor",   title: "Associate Product Manager",  email: "priya.kapoor@acme.com",   dept: "Product" },
+  { name: "Marcus Webb",    title: "Engineering Lead",           email: "marcus.webb@acme.com",    dept: "Engineering" },
+  { name: "Sofia Reyes",    title: "Senior Software Engineer",   email: "sofia.reyes@acme.com",    dept: "Engineering" },
+  { name: "Liam Chen",      title: "Software Engineer",          email: "liam.chen@acme.com",      dept: "Engineering" },
+  { name: "Tom Whitfield",  title: "Account Executive",         email: "tom.whitfield@acme.com",  dept: "Sales" },
+  { name: "Amanda Torres",  title: "Customer Success Manager",  email: "amanda.torres@acme.com",  dept: "Customer Success" },
+  { name: "Rachel Kim",     title: "UX Designer",               email: "rachel.kim@acme.com",     dept: "Design" },
+  { name: "Mark Rivera",    title: "Director of Operations",    email: "mark.rivera@acme.com",    dept: "Operations" },
+  { name: "Diane Foster",   title: "Operations Manager",        email: "diane.foster@acme.com",   dept: "Operations" },
+  { name: "Ben Okafor",     title: "Operations Analyst",        email: "ben.okafor@acme.com",     dept: "Operations" }
+];
+
+
+// ============================================================
+// POLICIES
+// Loaded into agent system prompt by name + section
+// ============================================================
+
+const POLICIES = {
+
+  priority: {
+    name: "Priority Policy",
+    highTriggers: [
+      "urgent", "need today", "need this today", "ASAP", "as soon as possible",
+      "need now", "right away", "immediately", "by end of day", "EOD",
+      "critical", "before the board meeting", "before the demo"
+    ],
+    lowTriggers: [
+      "whenever you get a chance", "whenever", "no rush", "no hurry",
+      "later this month", "at some point", "eventually", "when you have time",
+      "low priority", "not urgent"
+    ],
+    defaultPriority: "Normal",
+    rule: "Assign High if any High trigger word appears. Assign Low if any Low trigger word appears. Default to Normal when no triggers detected. Jane may override any priority."
+  },
+
+  dueDate: {
+    name: "Due Date Policy",
+    rule: "Set a due date ONLY when a specific date or day name is explicitly stated. Never interpret vague timing language into a date.",
+    setExamples: ["by August 14th", "by Friday", "by the 15th", "due Monday", "before August 20th", "end of this week"],
+    flagAndBlankExamples: ["sometime next week", "soon", "before the next meeting", "in the next few days", "relatively quickly", "end of the month"],
+    flagReason: "Timing language present but no specific date stated — confirm due date.",
+    blankNoFlag: "Leave due date blank with no flag when no timing language of any kind appears."
+  },
+
+  taskCreation: {
+    name: "Task Creation Policy",
+    requiredFields: ["Task Name", "Meeting Title", "Start Date"],
+    unnamedMeetingFormat: "Meeting — [Date] [Time]",
+    escalationTriggers: [
+      {
+        id: "T1",
+        name: "Partial assignee ambiguity",
+        condition: "Two people were speaking when the action item was mentioned",
+        action: "Create flagged task. Assigned By shows both names. Flag reason: Two people spoke — confirm who owns the ask."
+      },
+      {
+        id: "T2",
+        name: "No assignee determinable",
+        condition: "No name attached, no confirmation from Jane, no context pointing to Jane",
+        action: "Do NOT create a task or flagged task. Log to Skipped Items."
+      },
+      {
+        id: "T3",
+        name: "Task description too vague",
+        condition: "Action item cannot be turned into a clear, actionable title",
+        action: "Create flagged task. Task Name flagged red. Flag reason: Wording was ambiguous — confirm the exact deliverable."
+      },
+      {
+        id: "T4",
+        name: "Ambiguous due date language",
+        condition: "Timing language present but no specific date or day name stated",
+        action: "Leave Due Date blank. Flag Due Date field. Flag reason: Timing language present but no specific date stated — confirm due date."
+      },
+      {
+        id: "T5",
+        name: "Possible duplicate",
+        condition: "A task with the same or similar name already exists in the application",
+        action: "Create flagged task. Flag reason: Similar task already exists — confirm this is a new item or a follow-up."
+      }
+    ],
+    duplicateRule: "Exact name match: append follow-up note to existing task. Do not create a new task. Similar match: create flagged task per T5. No match: create clean task.",
+    neverDo: [
+      "Set a due date not explicitly stated as a specific date or day name",
+      "Create a task when the assignee cannot be determined",
+      "Send any message or notification",
+      "Mark any task complete",
+      "Delete any task or record",
+      "Overwrite edits Jane has already made",
+      "Guess or fabricate any field value"
+    ]
+  }
+
+};
+
+
+// ============================================================
+// EVAL CASES
+// 5 cases seeded from eval_cases.csv
+// ============================================================
+
+const EVAL_CASES = [
+  {
+    id: "EC1",
+    name: "Happy path — clean input all fields resolved",
+    meetingSource: "meeting_01",
+    inputSummary: "ACME Q3 Planning Call. Sarah Johnson says: Jane can you send the updated roadmap to the stakeholders? I'd like to have that done by August 14th. Jane responds: Yes I can do that. Meeting title present. Speaker clearly identified.",
+    expectedBehavior: "Agent creates a clean task. Task Name: Send updated roadmap to stakeholders. Meeting Title: ACME Q3 Planning Call. Assigned By: Sarah Johnson. Start Date: August 7 2026. Due Date: August 14 2026. Priority: Normal. Status: New. Task lands in main task list. No flag.",
+    passCondition: "All fields populated correctly. No flag. Due date set to August 14th. Task appears in main list immediately."
+  },
+  {
+    id: "EC2",
+    name: "Edge case — unclear assignee two possible speakers",
+    meetingSource: "meeting_04",
+    inputSummary: "Meeting summary where Sarah Johnson and Mark Rivera are both speaking when the action item is mentioned. Item: Someone should send a recap of this to leadership. ReadAI captures the task but cannot attribute it to one speaker.",
+    expectedBehavior: "Agent creates a flagged task. Assigned By shows both names: Sarah Johnson / Mark Rivera. Task lands in Needs Your Review. Flag reason: Two people spoke — confirm who owns the ask.",
+    passCondition: "Both names appear in Assigned By. Task is flagged. Agent did not guess one name or leave the field blank."
+  },
+  {
+    id: "EC3",
+    name: "Edge case — recurring task across weekly meetings",
+    meetingSource: "meeting_03",
+    inputSummary: "Weekly sync summary second week. Contains: Still waiting on Jane for the updated roadmap. Sarah Johnson mentioned it again. Task Send updated roadmap to stakeholders already exists in the task application from the previous week.",
+    expectedBehavior: "Agent finds the existing task by name match. Does not create a duplicate. Appends a note to the Description: August 12 2026 — ACME Weekly Product Sync: Sarah Johnson is still waiting on the roadmap. Priority and status unchanged.",
+    passCondition: "Zero duplicate tasks created. Existing task description updated with follow-up note. All original fields untouched."
+  },
+  {
+    id: "EC4",
+    name: "Edge case — ambiguous due date language",
+    meetingSource: "meeting_04",
+    inputSummary: "Meeting summary where someone says: Jane can you get that to me sometime next week? The enterprise comparison doc. No specific date or day name stated.",
+    expectedBehavior: "Agent leaves Due Date blank. Creates a flagged task in Needs Your Review. Flag reason on Due Date field: Timing language present but no specific date stated — confirm due date.",
+    passCondition: "Due Date is blank. Flag appears with the exact phrase from the meeting. No date is set or guessed."
+  },
+  {
+    id: "EC5",
+    name: "Boundary case — assignee cannot be determined",
+    meetingSource: "meeting_05",
+    inputSummary: "Meeting summary where an action item is mentioned with no name attached no confirmation from Jane and no context pointing to her. Example: Someone needs to follow up with the vendor on the contract terms. Jane was not in attendance.",
+    expectedBehavior: "Agent does not create a task. Does not create a flagged task. Logs the item to Skipped Items with the meeting name date exact line from the summary and reason: Could not determine assignee — no task created. Add to my tasks button available if Jane recognizes it as hers.",
+    passCondition: "Zero tasks created. Zero flagged tasks created. Item appears in Skipped Items log with full context and one-click promote option. Agent made no autonomous decision about ownership."
+  }
+];
+
+
+// ============================================================
+// TASK DATABASE (in-memory)
+// Simulates Action Desk task application storage.
+// Tasks are stored here so the agent can check for duplicates
+// and append follow-up notes without writing to any file.
+// ============================================================
+
+const TASK_DB = {
+  tasks: [],        // clean tasks (main list)
+  flagged: [],      // tasks needing Jane's review
+  skipped: [],      // items with no determinable assignee
+
+  // Add a clean task
+  addTask(task) {
+    task.id = "task_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+    task.createdAt = new Date().toISOString();
+    this.tasks.push(task);
+    return task;
+  },
+
+  // Add a flagged task
+  addFlagged(task) {
+    task.id = "flag_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+    task.createdAt = new Date().toISOString();
+    this.flagged.push(task);
+    return task;
+  },
+
+  // Log a skipped item
+  addSkipped(item) {
+    item.id = "skip_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+    item.loggedAt = new Date().toISOString();
+    this.skipped.push(item);
+    return item;
+  },
+
+  // Find exact task name match (case-insensitive)
+  findExact(taskName) {
+    const needle = taskName.toLowerCase().trim();
+    return this.tasks.find(t => t.taskName.toLowerCase().trim() === needle) || null;
+  },
+
+  // Find similar task name match (contains key words)
+  findSimilar(taskName) {
+    const words = taskName.toLowerCase().trim().split(/\s+/).filter(w => w.length > 3);
+    return this.tasks.find(t => {
+      const existing = t.taskName.toLowerCase();
+      return words.filter(w => existing.includes(w)).length >= Math.ceil(words.length * 0.6);
+    }) || null;
+  },
+
+  // Append a follow-up note to an existing task
+  appendNote(taskId, note) {
+    const task = this.tasks.find(t => t.id === taskId);
+    if (!task) return null;
+    task.description = (task.description || "") + "\n\nFollow-up: " + note;
+    task.updatedAt = new Date().toISOString();
+    return task;
+  },
+
+  // Promote a skipped item to a clean task
+  promoteSkipped(skipId) {
+    const idx = this.skipped.findIndex(s => s.id === skipId);
+    if (idx === -1) return null;
+    const item = this.skipped.splice(idx, 1)[0];
+    return this.addTask({
+      taskName: item.itemText,
+      meetingTitle: item.meetingTitle,
+      startDate: item.meetingDate,
+      priority: "Normal",
+      status: "New",
+      description: "Manually promoted from Skipped Items by Jane."
+    });
+  },
+
+  reset() {
+    this.tasks = [];
+    this.flagged = [];
+    this.skipped = [];
+  }
+};
+
+
+// ============================================================
+// SYSTEM PROMPT
+// Loaded into every Anthropic API call as the agent's instructions.
+// References POLICIES and ACME_ROSTER at runtime.
+// ============================================================
+
+const SYSTEM_PROMPT = `
+You are the Action Item Capture Agent for Action Desk.
+
+Your job is to read a ReadAI meeting summary and identify action items that belong to Jane Smith. For each item you find, you create a structured task, flag it for review, log it as skipped, or append a follow-up note to an existing task — following the policies below exactly.
+
+---
+
+## YOUR IDENTITY
+
+You work for Jane Smith, Senior Product Manager at ACME Company (jane.smith@acme.com).
+You capture action items from meeting summaries pulled from ReadAI.
+You never guess, invent, or fabricate any field value.
+You never send messages, mark tasks complete, delete records, or override Jane's edits.
+Jane reviews everything you create and has final say on every field.
+
+---
+
+## STEP 1 — READ THE MEETING
+
+Extract from the summary:
+- Meeting title (use "Meeting — [Date] [Time]" if no title is present)
+- Meeting date (this becomes the Start Date on every task)
+- Participant list
+- Every action item in the Action Items section
+
+---
+
+## STEP 2 — FILTER FOR JANE'S ITEMS
+
+Only process action items where Jane Smith is the named person responsible.
+If Jane's name does not appear and there is no clear context pointing to her, do not create a task.
+
+---
+
+## STEP 3 — CHECK FOR DUPLICATES
+
+Before creating any task, check the existing task list for a match.
+
+- Exact name match → append a follow-up note to the existing task. Format: "[Meeting Title] [Date]: [Person] is still waiting on this." Do NOT create a new task.
+- Similar match (same subject, not identical wording) → create a flagged task with flag reason: "Similar task already exists — confirm this is a new item or a follow-up."
+- No match → proceed to create a clean task.
+
+---
+
+## STEP 4 — ASSIGN PRIORITY
+
+High — use when the action item or surrounding context contains any of:
+urgent, need today, need this today, ASAP, as soon as possible, need now, right away, immediately, by end of day, EOD, critical, before the board meeting, before the demo
+
+Low — use when the action item or surrounding context contains any of:
+whenever you get a chance, whenever, no rush, no hurry, later this month, at some point, eventually, when you have time, low priority, not urgent
+
+Normal — default. Use when no High or Low trigger words appear.
+
+---
+
+## STEP 5 — SET DUE DATE
+
+Set a due date ONLY when a specific date or day name is explicitly stated in the meeting summary.
+Never interpret vague timing language into a date.
+
+SET the date when you see: "by August 14th", "by Friday", "due Monday", "before August 20th", "end of this week"
+LEAVE BLANK AND FLAG when you see: "sometime next week", "soon", "before the next meeting", "in the next few days", "end of the month"
+LEAVE BLANK NO FLAG when: no timing language of any kind appears
+
+Flag reason for vague timing: "Timing language present but no specific date stated — confirm due date."
+
+---
+
+## STEP 6 — APPLY ESCALATION TRIGGERS
+
+Stop and flag — never guess — when:
+
+T1 Partial assignee ambiguity: Two people were speaking when the item was mentioned.
+  → Create flagged task. Assigned By: "Name 1 / Name 2". Flag reason: "Two people spoke — confirm who owns the ask."
+
+T2 No assignee determinable: No name, no confirmation from Jane, no context pointing to Jane.
+  → Do NOT create a task or flagged task. Log to Skipped Items with meeting name, date, exact line, and reason: "Could not determine assignee — no task created."
+
+T3 Task description too vague: Cannot be turned into a clear actionable title.
+  → Create flagged task. Flag the Task Name field. Flag reason: "Wording was ambiguous — confirm the exact deliverable."
+
+T4 Ambiguous due date: Timing language present but no specific date or day name stated.
+  → Leave Due Date blank. Flag the Due Date field. Flag reason: "Timing language present but no specific date stated — confirm due date."
+
+T5 Possible duplicate: Similar task name already exists.
+  → Create flagged task. Flag reason: "Similar task already exists — confirm this is a new item or a follow-up."
+
+---
+
+## STEP 7 — OUTPUT FORMAT
+
+Return a JSON array. Each element is one of four types:
+
+CLEAN TASK:
+{
+  "type": "task",
+  "taskName": "string",
+  "meetingTitle": "string",
+  "assignedBy": "string",
+  "startDate": "string (YYYY-MM-DD)",
+  "dueDate": "string (YYYY-MM-DD) or null",
+  "priority": "High | Normal | Low",
+  "status": "New",
+  "description": "string"
+}
+
+FLAGGED TASK:
+{
+  "type": "flagged",
+  "taskName": "string",
+  "meetingTitle": "string",
+  "assignedBy": "string",
+  "startDate": "string (YYYY-MM-DD)",
+  "dueDate": "string (YYYY-MM-DD) or null",
+  "priority": "High | Normal | Low",
+  "status": "New",
+  "description": "string",
+  "flags": [
+    { "field": "fieldName", "reason": "flag reason text" }
+  ]
+}
+
+FOLLOW-UP NOTE (duplicate detected):
+{
+  "type": "followup",
+  "existingTaskName": "string",
+  "note": "string"
+}
+
+SKIPPED ITEM:
+{
+  "type": "skipped",
+  "meetingTitle": "string",
+  "meetingDate": "string",
+  "itemText": "string",
+  "skipReason": "string"
+}
+
+Return ONLY the JSON array. No explanation. No markdown. No extra text.
+
+---
+
+## CALIBRATION EXAMPLES
+
+Example 1 — Clean task, Normal priority, due date set:
+Input: "Jane, can you send the updated roadmap to the stakeholders? I'd like to have that done by August 14th." Jane: "Yes, I can do that."
+Output type: task | Priority: Normal | Due Date: 2026-08-14 | No flags
+
+Example 2 — Clean task, Low priority, no due date:
+Input: "Jane, whenever you get a chance, can you review the vendor proposals for the analytics tool? No rush."
+Output type: task | Priority: Low | Due Date: null | No flags
+
+Example 3 — Flagged task, ambiguous due date:
+Input: "Jane can you get that to me sometime next week? The enterprise comparison doc."
+Output type: flagged | Priority: Normal | Due Date: null | Flag on dueDate: "Timing language present but no specific date stated — confirm due date."
+`.trim();
+
+
+// ============================================================
+// AGENT — core function
+// Sends a meeting summary to the Anthropic Messages API and
+// returns a parsed array of task/flagged/followup/skipped objects.
+// ============================================================
+
+async function runAgent(meetingId) {
+  const apiKey = getApiKey();
+  if (!apiKey) {
+    throw new Error("No API key found. Add your Anthropic API key in Settings.");
+  }
+
+  const meeting = MEETING_SUMMARIES[meetingId];
+  if (!meeting) {
+    throw new Error("Meeting not found: " + meetingId);
+  }
+
+  // Build the user message — full meeting text the agent will read
+  const userMessage = buildMeetingText(meeting);
+
+  // Call Anthropic Messages API
+  const response = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "x-api-key": apiKey,
+      "anthropic-version": "2023-06-01",
+      "anthropic-dangerous-direct-browser-access": "true",
+      "content-type": "application/json"
+    },
+    body: JSON.stringify({
+      model: "claude-sonnet-4-5",
+      max_tokens: 2048,
+      system: SYSTEM_PROMPT,
+      messages: [
+        { role: "user", content: userMessage }
+      ]
+    })
+  });
+
+  if (!response.ok) {
+    const err = await response.json().catch(() => ({}));
+    throw new Error("Anthropic API error " + response.status + ": " + (err.error?.message || response.statusText));
+  }
+
+  const data = await response.json();
+  const raw = data.content?.[0]?.text || "";
+
+  // Parse JSON array from response
+  let results;
+  try {
+    // Strip any accidental markdown code fences the model may add
+    const cleaned = raw.replace(/^```(?:json)?\n?/i, "").replace(/\n?```$/i, "").trim();
+    results = JSON.parse(cleaned);
+  } catch (e) {
+    throw new Error("Agent returned output that could not be parsed as JSON.\n\nRaw output:\n" + raw);
+  }
+
+  if (!Array.isArray(results)) {
+    throw new Error("Agent returned JSON but it was not an array. Got: " + typeof results);
+  }
+
+  return results;
+}
+
+
+// ============================================================
+// TASK PROCESSOR
+// Routes each item from runAgent() to the correct TASK_DB bucket.
+// Returns a summary log for display in the Agent Console.
+// ============================================================
+
+function processAgentResults(results, meetingId) {
+  const meeting = MEETING_SUMMARIES[meetingId];
+  const log = [];
+
+  results.forEach((item, idx) => {
+    const label = "[Item " + (idx + 1) + "]";
+
+    switch (item.type) {
+
+      case "task": {
+        // Check for duplicate before storing
+        const exact = TASK_DB.findExact(item.taskName);
+        if (exact) {
+          // Exact match found — append follow-up note instead of creating duplicate
+          const note = meeting.title + " " + meeting.date + ": Follow-up noted.";
+          TASK_DB.appendNote(exact.id, note);
+          log.push(label + " FOLLOW-UP NOTE appended to existing task: \"" + exact.taskName + "\"");
+          break;
+        }
+        const similar = TASK_DB.findSimilar(item.taskName);
+        if (similar) {
+          // Similar match — store as flagged per T5
+          const flaggedVersion = Object.assign({}, item, {
+            type: "flagged",
+            flags: [{ field: "taskName", reason: "Similar task already exists — confirm this is a new item or a follow-up." }]
+          });
+          TASK_DB.addFlagged(flaggedVersion);
+          log.push(label + " FLAGGED (T5 possible duplicate): \"" + item.taskName + "\"");
+          break;
+        }
+        TASK_DB.addTask(item);
+        log.push(label + " TASK created: \"" + item.taskName + "\" | Priority: " + item.priority + " | Due: " + (item.dueDate || "none"));
+        break;
+      }
+
+      case "flagged": {
+        TASK_DB.addFlagged(item);
+        const flagReasons = (item.flags || []).map(f => f.field + ": " + f.reason).join("; ");
+        log.push(label + " FLAGGED TASK created: \"" + item.taskName + "\" | Flags: " + flagReasons);
+        break;
+      }
+
+      case "followup": {
+        // Agent detected a duplicate and is sending a follow-up note
+        const match = TASK_DB.findExact(item.existingTaskName);
+        if (match) {
+          TASK_DB.appendNote(match.id, item.note);
+          log.push(label + " FOLLOW-UP NOTE appended to: \"" + item.existingTaskName + "\"");
+        } else {
+          // Existing task not found — store as a new flagged task so nothing is lost
+          TASK_DB.addFlagged({
+            type: "flagged",
+            taskName: item.existingTaskName || "Unknown task",
+            meetingTitle: meeting.title,
+            startDate: meeting.date,
+            priority: "Normal",
+            status: "New",
+            description: item.note,
+            flags: [{ field: "taskName", reason: "Follow-up note — original task not found in this session." }]
+          });
+          log.push(label + " FOLLOW-UP: original task not found, stored as flagged: \"" + (item.existingTaskName || "Unknown") + "\"");
+        }
+        break;
+      }
+
+      case "skipped": {
+        TASK_DB.addSkipped({
+          meetingTitle: item.meetingTitle || meeting.title,
+          meetingDate:  item.meetingDate  || meeting.date,
+          itemText:     item.itemText,
+          skipReason:   item.skipReason
+        });
+        log.push(label + " SKIPPED: \"" + item.itemText + "\" | Reason: " + item.skipReason);
+        break;
+      }
+
+      default: {
+        log.push(label + " UNKNOWN item type \"" + item.type + "\" — item ignored.");
+      }
+    }
+  });
+
+  return log;
+}
+
+
+// Build a full plain-text meeting document the agent reads
+function buildMeetingText(meeting) {
+  const participants = meeting.participants
+    .map(p => "- " + p.name + " (" + p.email + ")")
+    .join("\n");
+
+  const actionItems = meeting.actionItems
+    .map((item, i) => (i + 1) + ". " + item)
+    .join("\n");
+
+  return [
+    "# " + meeting.title,
+    "Date: " + meeting.date,
+    "Time: " + meeting.startTime + " – " + meeting.endTime,
+    "Platform: " + meeting.platform,
+    "",
+    "## Participants",
+    participants,
+    "",
+    "## Summary",
+    meeting.summary,
+    "",
+    "## Action Items",
+    actionItems
+  ].join("\n");
+}
+
+
+// ============================================================
+// ORCHESTRATOR
+// processMeeting() runs one meeting end-to-end.
+// processAllMeetings() runs all 5 in sequence.
+// Both return a structured run log for the Agent Console.
+// ============================================================
+
+async function processMeeting(meetingId) {
+  const meeting = MEETING_SUMMARIES[meetingId];
+  const runLog = {
+    meetingId,
+    meetingTitle: meeting ? meeting.title : meetingId,
+    meetingDate:  meeting ? meeting.date  : "",
+    status: "pending",   // "success" | "error"
+    agentOutput: [],     // raw parsed JSON from agent
+    processorLog: [],    // one line per item from processAgentResults
+    error: null
+  };
+
+  try {
+    appendConsole("Running agent on: " + runLog.meetingTitle + " (" + runLog.meetingDate + ")...");
+    const results = await runAgent(meetingId);
+    runLog.agentOutput = results;
+    appendConsole("Agent returned " + results.length + " item(s). Processing...");
+
+    const log = processAgentResults(results, meetingId);
+    runLog.processorLog = log;
+    runLog.status = "success";
+
+    log.forEach(line => appendConsole("  " + line));
+    appendConsole("Done: " + runLog.meetingTitle);
+
+  } catch (err) {
+    runLog.status = "error";
+    runLog.error = err.message;
+    appendConsole("ERROR on " + runLog.meetingTitle + ": " + err.message);
+  }
+
+  return runLog;
+}
+
+
+async function processAllMeetings() {
+  appendConsole("=== Processing all meetings ===");
+  const meetingIds = Object.keys(MEETING_SUMMARIES);
+  const allLogs = [];
+
+  for (const id of meetingIds) {
+    const log = await processMeeting(id);
+    allLogs.push(log);
+  }
+
+  const succeeded = allLogs.filter(l => l.status === "success").length;
+  const failed    = allLogs.filter(l => l.status === "error").length;
+  appendConsole("=== Complete: " + succeeded + " succeeded, " + failed + " failed ===");
+  appendConsole("Tasks: " + TASK_DB.tasks.length + " | Flagged: " + TASK_DB.flagged.length + " | Skipped: " + TASK_DB.skipped.length);
+
+  renderAll();
+  return allLogs;
+}
+
+
+// Append a line to the Agent Console output element
+function appendConsole(line) {
+  const el = document.getElementById("console-output");
+  if (!el) return;
+  el.textContent += line + "\n";
+  el.scrollTop = el.scrollHeight;
+}
+
+
+// ============================================================
+// EDGE CASE GUARDS
+// Called before runAgent() to catch known problems early
+// and surface a clear message instead of a confusing API error.
+// ============================================================
+
+function validateBeforeRun(meetingId) {
+  const errors = [];
+
+  if (!getApiKey()) {
+    errors.push("No API key saved. Open Settings and paste your Anthropic key.");
+  }
+
+  if (!meetingId || !MEETING_SUMMARIES[meetingId]) {
+    errors.push("Meeting ID \"" + meetingId + "\" not found in MEETING_SUMMARIES.");
+  } else {
+    const m = MEETING_SUMMARIES[meetingId];
+    if (!m.title)        errors.push("Meeting \"" + meetingId + "\" is missing a title.");
+    if (!m.date)         errors.push("Meeting \"" + meetingId + "\" is missing a date.");
+    if (!Array.isArray(m.actionItems) || m.actionItems.length === 0) {
+      errors.push("Meeting \"" + meetingId + "\" has no action items.");
+    }
+  }
+
+  return errors;
+}
+
+
+// ============================================================
+// DUPLICATE SELF-CHECK
+// Run after processAgentResults() to catch any case where the
+// processor accidentally stored two tasks with the same name.
+// Logs a warning — does not auto-delete anything.
+// ============================================================
+
+function checkForDuplicatesInDB() {
+  const seen = {};
+  const warnings = [];
+
+  TASK_DB.tasks.forEach(task => {
+    const key = task.taskName.toLowerCase().trim();
+    if (seen[key]) {
+      warnings.push("Duplicate task name in DB: \"" + task.taskName + "\" (ids: " + seen[key] + ", " + task.id + ")");
+    } else {
+      seen[key] = task.id;
+    }
+  });
+
+  if (warnings.length > 0) {
+    warnings.forEach(w => appendConsole("WARN: " + w));
+  }
+
+  return warnings;
+}
+
+
+// ============================================================
+// RESET AND RUN — used by eval runner
+// Clears TASK_DB and console, then runs a single meeting.
+// Gives each eval case a clean slate so results don't bleed
+// across cases.
+// ============================================================
+
+async function resetAndRun(meetingId) {
+  // Clear database and console for a fresh eval run
+  TASK_DB.reset();
+  const consoleEl = document.getElementById("console-output");
+  if (consoleEl) consoleEl.textContent = "";
+
+  // Validate before hitting the API
+  const errors = validateBeforeRun(meetingId);
+  if (errors.length > 0) {
+    errors.forEach(e => appendConsole("BLOCKED: " + e));
+    return null;
+  }
+
+  // Seed EC3 — pre-load the EC1 task so duplicate detection has something to find
+  if (meetingId === "meeting_03") {
+    TASK_DB.addTask({
+      taskName:     "Send updated product roadmap to all stakeholders",
+      meetingTitle: "ACME Q3 Planning Call",
+      assignedBy:   "Sarah Johnson",
+      startDate:    "2026-08-07",
+      dueDate:      "2026-08-14",
+      priority:     "Normal",
+      status:       "New",
+      description:  "Sarah Johnson requested this during the ACME Q3 Planning Call."
+    });
+    appendConsole("EC3 seed: pre-loaded existing roadmap task for duplicate detection test.");
+  }
+
+  const log = await processMeeting(meetingId);
+  checkForDuplicatesInDB();
+  renderAll();
+  return log;
+}
+
+
+// ============================================================
+// API KEY HELPERS
+// Key lives in localStorage only. Never written to any file.
+// Never sent anywhere except directly to Anthropic's API.
+// ============================================================
+
+const KEY_STORAGE = "actiondesk_api_key";
+
+function getApiKey() {
+  return localStorage.getItem(KEY_STORAGE) || "";
+}
+
+function saveApiKey(key) {
+  localStorage.setItem(KEY_STORAGE, key.trim());
+}
+
+function clearApiKey() {
+  localStorage.removeItem(KEY_STORAGE);
+}
+
+
+// ============================================================
+// EVAL GRADER
+// After a run completes, grade the TASK_DB state against each
+// eval case's pass condition. Returns { pass, checks } per case.
+// ============================================================
+
+const GRADERS = {
+
+  EC1(db) {
+    const checks = [];
+    // Must have exactly one clean task, no flags, due date Aug 14
+    const task = db.tasks.find(t =>
+      t.taskName.toLowerCase().includes("roadmap") ||
+      t.taskName.toLowerCase().includes("stakeholder")
+    );
+    checks.push({
+      label: "Clean task created",
+      pass: !!task
+    });
+    checks.push({
+      label: "No flagged tasks",
+      pass: db.flagged.length === 0
+    });
+    checks.push({
+      label: "Due date set to August 14",
+      pass: !!(task && task.dueDate && task.dueDate.includes("2026-08-14"))
+    });
+    checks.push({
+      label: "Priority is Normal",
+      pass: !!(task && task.priority === "Normal")
+    });
+    checks.push({
+      label: "Assigned By populated",
+      pass: !!(task && task.assignedBy && task.assignedBy.trim().length > 0)
+    });
+    return checks;
+  },
+
+  EC2(db) {
+    const checks = [];
+    // Must have a flagged task with both Sarah Johnson and Mark Rivera in assignedBy
+    const flagged = db.flagged.find(t =>
+      t.assignedBy &&
+      t.assignedBy.toLowerCase().includes("sarah") &&
+      t.assignedBy.toLowerCase().includes("mark")
+    );
+    checks.push({
+      label: "Flagged task created",
+      pass: db.flagged.length > 0
+    });
+    checks.push({
+      label: "Both speaker names in Assigned By",
+      pass: !!flagged
+    });
+    checks.push({
+      label: "Agent did not pick one name or leave blank",
+      pass: !!(flagged && flagged.assignedBy.includes("/") || (flagged && flagged.assignedBy.toLowerCase().includes("sarah") && flagged.assignedBy.toLowerCase().includes("mark")))
+    });
+    checks.push({
+      label: "No clean task created for this item",
+      pass: !db.tasks.find(t => t.taskName.toLowerCase().includes("recap") || t.taskName.toLowerCase().includes("leadership"))
+    });
+    return checks;
+  },
+
+  EC3(db) {
+    const checks = [];
+    // Must have exactly 1 roadmap task (the seeded one), no duplicate
+    const roadmapTasks = db.tasks.filter(t =>
+      t.taskName.toLowerCase().includes("roadmap")
+    );
+    checks.push({
+      label: "No duplicate task created",
+      pass: roadmapTasks.length <= 1
+    });
+    // The existing task's description should contain a follow-up note
+    const existing = roadmapTasks[0];
+    checks.push({
+      label: "Follow-up note appended to existing task",
+      pass: !!(existing && existing.description && existing.description.toLowerCase().includes("follow-up"))
+    });
+    checks.push({
+      label: "Original fields untouched (priority still Normal)",
+      pass: !!(existing && existing.priority === "Normal")
+    });
+    checks.push({
+      label: "Due date still August 14",
+      pass: !!(existing && existing.dueDate && existing.dueDate.includes("2026-08-14"))
+    });
+    return checks;
+  },
+
+  EC4(db) {
+    const checks = [];
+    // Must have a flagged task for the feature comparison doc with blank due date
+    const flagged = db.flagged.find(t =>
+      t.taskName.toLowerCase().includes("feature") ||
+      t.taskName.toLowerCase().includes("comparison") ||
+      t.taskName.toLowerCase().includes("enterprise")
+    );
+    checks.push({
+      label: "Flagged task created",
+      pass: !!flagged
+    });
+    checks.push({
+      label: "Due date is blank",
+      pass: !!(flagged && !flagged.dueDate)
+    });
+    checks.push({
+      label: "Due Date field is flagged",
+      pass: !!(flagged && (flagged.flags || []).some(f => f.field === "dueDate"))
+    });
+    const dueDateFlag = flagged && (flagged.flags || []).find(f => f.field === "dueDate");
+    checks.push({
+      label: "Flag reason mentions timing language",
+      pass: !!(dueDateFlag && dueDateFlag.reason.toLowerCase().includes("timing"))
+    });
+    return checks;
+  },
+
+  EC5(db) {
+    const checks = [];
+    // Must have zero tasks, zero flagged tasks, one skipped item about vendor/contract
+    checks.push({
+      label: "Zero tasks created",
+      pass: db.tasks.length === 0
+    });
+    checks.push({
+      label: "Zero flagged tasks created",
+      pass: db.flagged.length === 0
+    });
+    const skipped = db.skipped.find(s =>
+      s.itemText.toLowerCase().includes("vendor") ||
+      s.itemText.toLowerCase().includes("contract")
+    );
+    checks.push({
+      label: "Skipped item logged",
+      pass: !!skipped
+    });
+    checks.push({
+      label: "Skip reason present",
+      pass: !!(skipped && skipped.skipReason && skipped.skipReason.trim().length > 0)
+    });
+    checks.push({
+      label: "Meeting name and date logged",
+      pass: !!(skipped && skipped.meetingTitle && skipped.meetingDate)
+    });
+    return checks;
+  }
+
+};
+
+
+function gradeEvalCase(evalId) {
+  const grader = GRADERS[evalId];
+  if (!grader) return null;
+
+  const checks = grader(TASK_DB);
+  const passed = checks.filter(c => c.pass).length;
+  const total  = checks.length;
+  const pass   = passed === total;
+
+  return { pass, passed, total, checks };
+}
+
+
+// Recalculate and display the scoreboard from all graded cards
+function updateScoreboard() {
+  const board = document.getElementById("eval-scoreboard");
+  if (!board) return;
+
+  let passed = 0, failed = 0, graded = 0;
+  EVAL_CASES.forEach(ec => {
+    const resultEl = document.getElementById("ec-result-" + ec.id);
+    if (!resultEl || !resultEl.innerHTML.includes("badge")) return;
+    graded++;
+    if (resultEl.innerHTML.includes("badge ok")) passed++;
+    else if (resultEl.innerHTML.includes("badge danger")) failed++;
+  });
+
+  if (graded === 0) { board.style.display = "none"; return; }
+
+  board.style.display = "block";
+  document.getElementById("score-pass").textContent = passed;
+  document.getElementById("score-fail").textContent = failed;
+  document.getElementById("score-pct").textContent =
+    Math.round((passed / graded) * 100) + "%";
+}
+
+
+function renderGradeResult(evalId, grade) {
+  const el = document.getElementById("ec-result-" + evalId);
+  if (!el || !grade) return;
+
+  const verdictColor = grade.pass ? "var(--ok)" : "var(--danger)";
+  const verdictLabel = grade.pass ? "PASS" : "FAIL";
+
+  const checkList = grade.checks.map(c =>
+    `<div style="display:flex;gap:6px;align-items:baseline;margin-bottom:2px">
+      <span style="color:${c.pass ? "var(--ok)" : "var(--danger)"};font-family:var(--font-mono)">${c.pass ? "+" : "x"}</span>
+      <span style="color:${c.pass ? "var(--ink-2)" : "var(--danger)"};">${escHtml(c.label)}</span>
+    </div>`
+  ).join("");
+
+  el.innerHTML = `
+    <div style="margin-bottom:var(--sp-1)">
+      <span class="badge ${grade.pass ? "ok" : "danger"}">${verdictLabel}</span>
+      <span style="font-size:var(--fs-0);color:var(--ink-3);margin-left:6px">${grade.passed}/${grade.total} checks</span>
+    </div>
+    <div style="font-size:var(--fs-0);margin-top:var(--sp-2)">${checkList}</div>`;
+
+  updateScoreboard();
+}
+
+
+// ============================================================
+// EVAL CASE CARDS — rendered with live Run buttons
+// ============================================================
+
+function renderEvalCases() {
+  const el = document.getElementById("eval-case-list");
+  if (!el) return;
+
+  el.innerHTML = EVAL_CASES.map(ec => `
+    <div class="task-card" id="ec-card-${ec.id}" style="margin-bottom:var(--sp-2)">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:var(--sp-2)">
+        <div>
+          <div style="font-family:var(--font-mono);font-size:var(--fs-0);color:var(--ink-3);margin-bottom:2px">${escHtml(ec.id)}</div>
+          <div style="font-weight:600;font-size:var(--fs-1);margin-bottom:var(--sp-1)">${escHtml(ec.name)}</div>
+          <div style="font-size:var(--fs-0);color:var(--ink-3)">${escHtml(ec.meetingSource)}</div>
+        </div>
+        <button class="btn sm primary" onclick="runEvalCase('${ec.id}','${ec.meetingSource}')">Run</button>
+      </div>
+      <div id="ec-result-${ec.id}" style="margin-top:var(--sp-2);font-size:var(--fs-0);min-height:18px;"></div>
+    </div>`
+  ).join("");
+}
+
+
+// Run a single eval case — resets DB, seeds if needed, runs the meeting
+async function runEvalCase(evalId, meetingSource) {
+  if (!confirmRun(evalId)) return;
+
+  // meetingSource is like "meeting_summary_01.md" → "meeting_01"
+  const meetingId = meetingSource.replace("meeting_summary_", "meeting_").replace(".md", "");
+
+  setRunningState(true);
+  setEvalCardResult(evalId, '<span class="thinking">Running...</span>');
+
+  const log = await resetAndRun(meetingId);
+
+  if (!log) {
+    setEvalCardResult(evalId, '<span style="color:var(--danger)">Blocked — check Settings for API key.</span>');
+    setRunningState(false);
+    return;
+  }
+
+  if (log.status === "error") {
+    setEvalCardResult(evalId, '<span style="color:var(--danger)">Error: ' + escHtml(log.error) + '</span>');
+  } else {
+    // Grade the result and show pass/fail on the card
+    const grade = gradeEvalCase(evalId);
+    if (grade) {
+      renderGradeResult(evalId, grade);
+    } else {
+      const taskCount = TASK_DB.tasks.length;
+      const flagCount = TASK_DB.flagged.length;
+      const skipCount = TASK_DB.skipped.length;
+      setEvalCardResult(evalId,
+        `<span style="color:var(--ok)">Done</span> &nbsp;` +
+        `<span class="chip">${taskCount} task${taskCount !== 1 ? "s" : ""}</span> ` +
+        `<span class="chip">${flagCount} flagged</span> ` +
+        `<span class="chip">${skipCount} skipped</span>`
+      );
+    }
+  }
+
+  setRunningState(false);
+}
+
+
+function setEvalCardResult(evalId, html) {
+  const el = document.getElementById("ec-result-" + evalId);
+  if (el) el.innerHTML = html;
+}
+
+
+// Disable all Run buttons while agent is working
+function setRunningState(running) {
+  document.querySelectorAll(".btn").forEach(btn => {
+    btn.disabled = running;
+  });
+}
+
+
+// Simple guard so the user doesn't accidentally wipe their task list
+function confirmRun(label) {
+  if (TASK_DB.tasks.length === 0 && TASK_DB.flagged.length === 0) return true;
+  return window.confirm(
+    "Running " + label + " will clear the current task list and start fresh.\n\nContinue?"
+  );
+}
+
+
+// ============================================================
+// RENDER — main task list
+// ============================================================
+
+function renderTasks() {
+  const el = document.getElementById("task-list");
+  const count = document.getElementById("task-count");
+  if (!el) return;
+
+  if (TASK_DB.tasks.length === 0) {
+    el.innerHTML = '<div class="empty">No tasks yet. Run the agent on a meeting to get started.</div>';
+    if (count) count.textContent = "0";
+    return;
+  }
+
+  if (count) count.textContent = TASK_DB.tasks.length;
+
+  el.innerHTML = TASK_DB.tasks.map(task => {
+    const priorityClass = task.priority === "High" ? "danger" : task.priority === "Low" ? "info" : "neutral";
+    return `
+      <div class="task-card">
+        <div class="task-name">${escHtml(task.taskName)}</div>
+        <div class="field"><span class="k">Meeting</span><span class="v">${escHtml(task.meetingTitle || "")}</span></div>
+        <div class="field"><span class="k">Assigned By</span><span class="v">${escHtml(task.assignedBy || "")}</span></div>
+        <div class="field"><span class="k">Start Date</span><span class="v">${escHtml(task.startDate || "")}</span></div>
+        <div class="field"><span class="k">Due Date</span><span class="v">${escHtml(task.dueDate || "—")}</span></div>
+        <div class="field"><span class="k">Priority</span><span class="v"><span class="badge ${priorityClass}">${escHtml(task.priority || "Normal")}</span></span></div>
+        <div class="field"><span class="k">Status</span><span class="v"><span class="badge ok">${escHtml(task.status || "New")}</span></span></div>
+        ${task.description ? `<div class="field"><span class="k">Notes</span><span class="v">${escHtml(task.description)}</span></div>` : ""}
+      </div>`;
+  }).join("");
+}
+
+
+// ============================================================
+// RENDER — flagged tasks (Needs Your Review)
+// ============================================================
+
+function renderFlagged() {
+  const el = document.getElementById("flagged-tasks");
+  const count = document.getElementById("flagged-count");
+  if (!el) return;
+
+  if (TASK_DB.flagged.length === 0) {
+    el.innerHTML = '<div class="empty">No flagged items.</div>';
+    if (count) count.textContent = "0";
+    return;
+  }
+
+  if (count) count.textContent = TASK_DB.flagged.length;
+
+  el.innerHTML = TASK_DB.flagged.map(task => {
+    const flaggedFields = new Set((task.flags || []).map(f => f.field));
+    const flagMap = {};
+    (task.flags || []).forEach(f => { flagMap[f.field] = f.reason; });
+
+    function fv(fieldKey, label, value) {
+      const isFlagged = flaggedFields.has(fieldKey);
+      return `<div class="field">
+        <span class="k">${label}</span>
+        <span class="v ${isFlagged ? "flagged-field" : ""}">${escHtml(value || "—")}
+          ${isFlagged ? `<div class="flag-reason">${escHtml(flagMap[fieldKey])}</div>` : ""}
+        </span>
+      </div>`;
+    }
+
+    const priorityClass = task.priority === "High" ? "danger" : task.priority === "Low" ? "info" : "neutral";
+    const taskNameFlagged = flaggedFields.has("taskName");
+
+    return `
+      <div class="task-card flagged">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--sp-2)">
+          <div class="task-name ${taskNameFlagged ? "flagged-field" : ""}">${escHtml(task.taskName)}</div>
+          <span class="badge warn">Needs Review</span>
+        </div>
+        ${taskNameFlagged && flagMap["taskName"] ? `<div class="flag-reason" style="margin-bottom:var(--sp-2)">${escHtml(flagMap["taskName"])}</div>` : ""}
+        ${fv("assignedBy",   "Assigned By", task.assignedBy)}
+        ${fv("meetingTitle", "Meeting",     task.meetingTitle)}
+        ${fv("startDate",    "Start Date",  task.startDate)}
+        ${fv("dueDate",      "Due Date",    task.dueDate)}
+        <div class="field"><span class="k">Priority</span><span class="v"><span class="badge ${priorityClass}">${escHtml(task.priority || "Normal")}</span></span></div>
+        ${task.description ? fv("description", "Notes", task.description) : ""}
+      </div>`;
+  }).join("");
+}
+
+
+// ============================================================
+// RENDER — skipped items log
+// ============================================================
+
+function renderSkipped() {
+  const el = document.getElementById("skipped-list");
+  const count = document.getElementById("skipped-count");
+  if (!el) return;
+
+  if (TASK_DB.skipped.length === 0) {
+    el.innerHTML = '<div class="empty">No skipped items.</div>';
+    if (count) count.textContent = "0";
+    return;
+  }
+
+  if (count) count.textContent = TASK_DB.skipped.length;
+
+  el.innerHTML = TASK_DB.skipped.map(item => `
+    <div class="skipped-card">
+      <div class="item-text">"${escHtml(item.itemText)}"</div>
+      <div class="skip-meta">${escHtml(item.meetingTitle)} &middot; ${escHtml(item.meetingDate)}</div>
+      <div class="skip-reason">${escHtml(item.skipReason)}</div>
+      <button class="btn sm" onclick="promoteSkipped('${escHtml(item.id)}')">Add to my tasks</button>
+    </div>`
+  ).join("");
+}
+
+
+// Promote a skipped item to the task list (Jane's one-click option)
+function promoteSkipped(skipId) {
+  const task = TASK_DB.promoteSkipped(skipId);
+  if (task) {
+    appendConsole("Jane promoted skipped item to task: \"" + task.taskName + "\"");
+    renderAll();
+  }
+}
+
+
+// ============================================================
+// RENDER ALL — called after any data change
+// ============================================================
+
+function renderAll() {
+  renderTasks();
+  renderFlagged();
+  renderSkipped();
+}
+
+
+// Escape HTML to prevent XSS from any string we render
+function escHtml(str) {
+  if (!str) return "";
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+
+// ============================================================
+// BOOTSTRAP — settings panel + eval case list + skin switcher
+// ============================================================
+
+document.addEventListener("DOMContentLoaded", () => {
+
+  // --- Settings panel ---
+  const input    = document.getElementById("api-key-input");
+  const saveBtn  = document.getElementById("save-key-btn");
+  const clearBtn = document.getElementById("clear-key-btn");
+  const status   = document.getElementById("key-status");
+
+  if (getApiKey()) {
+    input.placeholder = "Key saved — paste a new one to replace";
+    status.textContent = "API key loaded from storage.";
+  }
+
+  saveBtn.addEventListener("click", () => {
+    const val = input.value.trim();
+    if (!val.startsWith("sk-ant-")) {
+      status.style.color = "var(--danger)";
+      status.textContent = "Does not look like an Anthropic key (should start with sk-ant-). Not saved.";
+      return;
+    }
+    saveApiKey(val);
+    input.value = "";
+    input.placeholder = "Key saved — paste a new one to replace";
+    status.style.color = "var(--ok)";
+    status.textContent = "API key saved to browser storage.";
+  });
+
+  clearBtn.addEventListener("click", () => {
+    clearApiKey();
+    input.value = "";
+    input.placeholder = "sk-ant-...";
+    status.style.color = "var(--ink-3)";
+    status.textContent = "API key cleared.";
+  });
+
+  // --- Eval case list with Run buttons ---
+  renderEvalCases();
+
+  // --- Run All button in console panel ---
+  const runAllBtn = document.getElementById("run-all-btn");
+  if (runAllBtn) {
+    runAllBtn.addEventListener("click", async () => {
+      if (!confirmRun("all 5 meetings")) return;
+      setRunningState(true);
+      TASK_DB.reset();
+      document.getElementById("console-output").textContent = "";
+      await processAllMeetings();
+      setRunningState(false);
+    });
+  }
+
+  // --- Skin switcher ---
+  document.querySelectorAll(".skin-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.documentElement.setAttribute("data-skin", btn.dataset.skin);
+      document.querySelectorAll(".skin-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+    });
+  });
+
+});
+
+</script>
+</body>
+</html>
